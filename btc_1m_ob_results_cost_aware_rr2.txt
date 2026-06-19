@@ -1,0 +1,38 @@
+CONFIG: cost_aware_rr2  commission=0.0002  {'swing_length': 20, 'ob_lookback_max': 60, 'ob_max_age': 2880, 'impulse_atr_mult': 1.0, 'min_ob_range_atr': 0.3, 'atr_buffer_mult': 0.75, 'rr': 2.0, 'cooldown_bars': 15, 'round_trip_cost_pct': 0.0004, 'min_risk_to_cost': 5.0}
+
+Start                     2024-01-01 00:00:00
+End                       2025-12-31 23:59:00
+Duration                    730 days 23:59:00
+Exposure Time [%]                     9.25407
+Equity Final [$]                   2732.24618
+Equity Peak [$]                   10334.41561
+Commissions [$]                    4972.53354
+Return [%]                          -72.67754
+Buy & Hold Return [%]               105.61976
+Return (Ann.) [%]                   -47.77617
+Volatility (Ann.) [%]                 8.68212
+CAGR [%]                            -47.68273
+Sharpe Ratio                         -5.50282
+Sortino Ratio                        -3.58538
+Calmar Ratio                         -0.64532
+Alpha [%]                           -73.26766
+Beta                                  0.00559
+Max. Drawdown [%]                   -74.03539
+Avg. Drawdown [%]                    -4.50807
+Max. Drawdown Duration      728 days 07:56:00
+Avg. Drawdown Duration       42 days 22:12:00
+# Trades                                 2442
+Win Rate [%]                         32.18673
+Best Trade [%]                        5.94002
+Worst Trade [%]                      -2.18187
+Avg. Trade [%]                       -0.05599
+Max. Trade Duration           0 days 21:41:00
+Avg. Trade Duration           0 days 00:39:00
+Profit Factor                          0.7754
+Expectancy [%]                       -0.05472
+SQN                                  -5.15259
+Kelly Criterion                      -0.09895
+_strategy                 OrderBlockScalpe...
+_equity_curve                             ...
+_trades                            Size  E...
+dtype: object

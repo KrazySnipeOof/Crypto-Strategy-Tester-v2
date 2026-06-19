@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradingView-Style Charting Tool</title>
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a1a;
+            color: #d1d4dc;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            background: #131722;
+            border-bottom: 1px solid #2a2e39;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2962ff;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex: 1;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            color: #868993;
+            margin-right: 5px;
+        }
+
+        select, button {
+            background: #2a2e39;
+            border: 1px solid #3a3e4e;
+            color: #d1d4dc;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        select:hover, button:hover {
+            background: #3a3e4e;
+        }
+
+        select:focus, button:focus {
+            outline: none;
+            border-color: #2962ff;
+        }
+
+        .timeframe-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .timeframe-btn {
+            padding: 6px 14px;
+            font-size: 12px;
+            min-width: 50px;
+        }
+
+        .timeframe-btn.active {
+            background: #2962ff;
+            border-color: #2962ff;
+            color: white;
+        }
+
+        .status {
+            font-size: 11px;
+            color: #868993;
+            margin-left: auto;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #868993;
+            font-size: 14px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(19, 23, 34, 0.95);
+            border: 1px solid #2a2e39;
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+
+        .tooltip-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 2px 0;
+        }
+
+        .tooltip-label {
+            color: #868993;
+        }
+
+        .tooltip-value {
+            color: #d1d4dc;
+            font-weight: 500;
+        }
+
+        .volume-container {
+            height: 120px;
+            border-top: 1px solid #2a2e39;
+        }
+
+        .ma-toggle {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ma-toggle input[type="checkbox"] {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📈 TradingView Chart</div>
+            <div class="controls">
+                <div class="control-group">
+                    <label>Symbol:</label>
+                    <select id="symbolSelect">
+                        <option value="BTC">BTC</option>
+                        <option value="ETH">ETH</option>
+                        <option value="SOL">SOL</option>
+                        <option value="XRP">XRP</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Timeframe:</label>
+                    <div class="timeframe-buttons">
+                        <button class="timeframe-btn" data-tf="1m">1m</button>
+                        <button class="timeframe-btn" data-tf="5m">5m</button>
+                        <button class="timeframe-btn" data-tf="15m">15m</button>
+                        <button class="timeframe-btn" data-tf="1H">1H</button>
+                        <button class="timeframe-btn" data-tf="4H">4H</button>
+                        <button class="timeframe-btn active" data-tf="1D">1D</button>
+                    </div>
+                </div>
+                <div class="control-group ma-toggle">
+                    <input type="checkbox" id="maToggle">
+                    <label for="maToggle">MA(20)</label>
+                </div>
+            </div>
+            <div class="status" id="status">Ready</div>
+        </div>
+        <div class="chart-container">
+            <div id="chart"></div>
+            <div class="loading" id="loading">Loading chart data...</div>
+            <div class="tooltip" id="tooltip"></div>
+        </div>
+        <div class="volume-container" id="volumeChart"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:8001';
+        let currentSymbol = 'BTC';
+        let currentTimeframe = '1D';
+        let priceChart = null;
+        let volumeChart = null;
+        let maSeries = null;
+        let currentData = [];
+
+        // Global series references
+        let candlestickSeries = null;
+        let volumeSeries = null;
+
+        // Initialize charts
+        function initCharts() {
+            const chartContainer = document.getElementById('chart');
+            const volumeContainer = document.getElementById('volumeChart');
+
+            // Create price chart
+            priceChart = LightweightCharts.createChart(chartContainer, {
+                layout: {
+                    background: { color: '#131722' },
+                    textColor: '#d1d4dc',
+                },
+                grid: {
+                    vertLines: { color: '#2a2e39' },
+                    horzLines: { color: '#2a2e39' },
+                },
+                crosshair: {
+                    mode: LightweightCharts.CrosshairMode.Normal,
+                },
+                rightPriceScale: {
+                    borderColor: '#2a2e39',
+                },
+                timeScale: {
+                    borderColor: '#2a2e39',
+                    timeVisible: true,
+                    secondsVisible: false,
+                },
+                width: chartContainer.clientWidth,
+                height: chartContainer.clientHeight,
+            });
+
+            // Create candlestick series
+            candlestickSeries = priceChart.addCandlestickSeries({
+                upColor: '#26a69a',
+                downColor: '#ef5350',
+                borderVisible: false,
+                wickUpColor: '#26a69a',
+                wickDownColor: '#ef5350',
+            });
+
+            // Create moving average series
+            maSeries = priceChart.addLineSeries({
+                color: '#2962ff',
+                lineWidth: 2,
+                title: 'MA(20)',
+                visible: false,
+            });
+
+            // Create volume chart
+            volumeChart = LightweightCharts.createChart(volumeContainer, {
+                layout: {
+                    background: { color: '#131722' },
+                    textColor: '#d1d4dc',
+                },
+                grid: {
+                    vertLines: { visible: false },
+                    horzLines: { color: '#2a2e39' },
+                },
+                rightPriceScale: {
+                    visible: false,
+                },
+                leftPriceScale: {
+                    visible: true,
+                    borderColor: '#2a2e39',
+                },
+                timeScale: {
+                    borderColor: '#2a2e39',
+                    timeVisible: true,
+                    secondsVisible: false,
+                },
+                width: volumeContainer.clientWidth,
+                height: volumeContainer.clientHeight,
+            });
+
+            volumeSeries = volumeChart.addHistogramSeries({
+                color: '#26a69a',
+                priceFormat: {
+                    type: 'volume',
+                },
+                priceScaleId: '',
+                scaleMargins: {
+                    top: 0.8,
+                    bottom: 0,
+                },
+            });
+
+            // Synchronize time scales
+            priceChart.timeScale().subscribeVisibleTimeRangeChange((timeRange) => {
+                if (timeRange) {
+                    volumeChart.timeScale().setVisibleRange(timeRange);
+                }
+            });
+
+            volumeChart.timeScale().subscribeVisibleTimeRangeChange((timeRange) => {
+                if (timeRange) {
+                    priceChart.timeScale().setVisibleRange(timeRange);
+                }
+            });
+
+            // Setup crosshair tooltip
+            setupTooltip(candlestickSeries);
+        }
+
+        // Setup tooltip for crosshair
+        function setupTooltip(series) {
+            const tooltip = document.getElementById('tooltip');
+            let tooltipWidth = 200;
+
+            priceChart.subscribeCrosshairMove((param) => {
+                if (param.point === undefined || !param.time || param.point.x < 0 || param.point.x > priceChart.timeScale().width() || param.point.y < 0 || param.point.y > priceChart.timeScale().height()) {
+                    tooltip.style.display = 'none';
+                } else {
+                    const data = param.seriesData.get(series);
+                    if (data) {
+                        tooltip.style.display = 'block';
+                        const price = data.value;
+                        const date = new Date(param.time * 1000);
+                        
+                        tooltip.innerHTML = `
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">Time:</span>
+                                <span class="tooltip-value">${date.toLocaleString()}</span>
+                            </div>
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">Open:</span>
+                                <span class="tooltip-value">${price.open.toFixed(2)}</span>
+                            </div>
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">High:</span>
+                                <span class="tooltip-value">${price.high.toFixed(2)}</span>
+                            </div>
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">Low:</span>
+                                <span class="tooltip-value">${price.low.toFixed(2)}</span>
+                            </div>
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">Close:</span>
+                                <span class="tooltip-value">${price.close.toFixed(2)}</span>
+                            </div>
+                            <div class="tooltip-row">
+                                <span class="tooltip-label">Volume:</span>
+                                <span class="tooltip-value">${price.volume.toFixed(2)}</span>
+                            </div>
+                        `;
+
+                        const y = param.point.y;
+                        let left = param.point.x + 20;
+                        if (left > priceChart.timeScale().width() - tooltipWidth) {
+                            left = param.point.x - tooltipWidth - 20;
+                        }
+
+                        tooltip.style.left = left + 'px';
+                        tooltip.style.top = y + 'px';
+                    }
+                }
+            });
+        }
+
+        // Calculate moving average
+        function calculateMA(data, period = 20) {
+            const ma = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i < period - 1) {
+                    ma.push({ time: data[i].time, value: null });
+                } else {
+                    let sum = 0;
+                    for (let j = i - period + 1; j <= i; j++) {
+                        sum += data[j].close;
+                    }
+                    ma.push({ time: data[i].time, value: sum / period });
+                }
+            }
+            return ma.filter(d => d.value !== null);
+        }
+
+        // Load chart data
+        async function loadChartData(symbol, timeframe) {
+            const statusEl = document.getElementById('status');
+            const loadingEl = document.getElementById('loading');
+            
+            try {
+                statusEl.textContent = 'Loading...';
+                loadingEl.style.display = 'block';
+
+                const response = await fetch(
+                    `${API_BASE_URL}/candles?symbol=${symbol}&tf=${timeframe}&limit=10000`
+                );
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                currentData = result.candles;
+
+                if (!currentData || currentData.length === 0) {
+                    throw new Error('No data received');
+                }
+
+                // Convert to Lightweight Charts format
+                const candlestickData = currentData.map(c => ({
+                    time: c.time,
+                    open: c.open,
+                    high: c.high,
+                    low: c.low,
+                    close: c.close,
+                }));
+
+                const volumeData = currentData.map(c => ({
+                    time: c.time,
+                    value: c.volume,
+                    color: c.close >= c.open ? 'rgba(38, 166, 154, 0.5)' : 'rgba(239, 83, 80, 0.5)',
+                }));
+
+                // Update charts
+                candlestickSeries.setData(candlestickData);
+                volumeSeries.setData(volumeData);
+
+                // Update moving average if enabled
+                const maToggle = document.getElementById('maToggle');
+                if (maToggle.checked) {
+                    const maData = calculateMA(currentData, 20);
+                    maSeries.setData(maData);
+                }
+
+                // Fit content
+                priceChart.timeScale().fitContent();
+                volumeChart.timeScale().fitContent();
+
+                statusEl.textContent = `Loaded ${currentData.length} candles`;
+                loadingEl.style.display = 'none';
+
+            } catch (error) {
+                console.error('Error loading chart data:', error);
+                statusEl.textContent = `Error: ${error.message}`;
+                loadingEl.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('symbolSelect').addEventListener('change', (e) => {
+            currentSymbol = e.target.value;
+            loadChartData(currentSymbol, currentTimeframe);
+        });
+
+        document.querySelectorAll('.timeframe-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.timeframe-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTimeframe = btn.dataset.tf;
+                loadChartData(currentSymbol, currentTimeframe);
+            });
+        });
+
+        document.getElementById('maToggle').addEventListener('change', (e) => {
+            if (e.target.checked && currentData.length > 0) {
+                const maData = calculateMA(currentData, 20);
+                maSeries.setData(maData);
+                maSeries.setVisible(true);
+            } else {
+                maSeries.setVisible(false);
+            }
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            priceChart.applyOptions({ width: document.getElementById('chart').clientWidth });
+            volumeChart.applyOptions({ width: document.getElementById('volumeChart').clientWidth });
+        });
+
+        // Initialize
+        initCharts();
+        loadChartData(currentSymbol, currentTimeframe);
+    </script>
+</body>
+</html>
+

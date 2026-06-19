@@ -1,0 +1,38 @@
+CONFIG: htf1h_strict  commission=0.0002  {'htf_rule': '1h', 'htf_swing_length': 2, 'ob_lookback_max': 15, 'ob_max_age': 4320, 'impulse_atr_mult': 1.5, 'min_ob_range_atr': 0.5, 'atr_buffer_mult': 0.75, 'rr': 2.0, 'cooldown_bars': 15, 'round_trip_cost_pct': 0.0004, 'min_risk_to_cost': 8.0}
+
+Start                     2024-01-01 00:00:00
+End                       2025-12-31 23:59:00
+Duration                    730 days 23:59:00
+Exposure Time [%]                    10.56306
+Equity Final [$]                   9182.02064
+Equity Peak [$]                   11475.60176
+Commissions [$]                     936.16172
+Return [%]                           -8.17979
+Buy & Hold Return [%]               101.23572
+Return (Ann.) [%]                    -4.17155
+Volatility (Ann.) [%]                14.80734
+CAGR [%]                             -4.17155
+Sharpe Ratio                         -0.28172
+Sortino Ratio                        -0.41556
+Calmar Ratio                         -0.15942
+Alpha [%]                            -9.01011
+Beta                                   0.0082
+Max. Drawdown [%]                   -26.16674
+Avg. Drawdown [%]                    -1.00452
+Max. Drawdown Duration      622 days 09:49:00
+Avg. Drawdown Duration       10 days 16:21:00
+# Trades                                  250
+Win Rate [%]                             33.6
+Best Trade [%]                        5.92891
+Worst Trade [%]                      -3.75777
+Avg. Trade [%]                       -0.03642
+Max. Trade Duration           4 days 05:46:00
+Avg. Trade Duration           0 days 07:24:00
+Profit Factor                         0.95422
+Expectancy [%]                       -0.02662
+SQN                                  -0.38801
+Kelly Criterion                      -0.02126
+_strategy                 OrderBlockScalpe...
+_equity_curve                             ...
+_trades                           Size  En...
+dtype: object

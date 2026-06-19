@@ -1,0 +1,38 @@
+CONFIG: baseline  commission=0.0006  {}
+
+Start                     2024-01-01 00:00:00
+End                       2025-12-31 23:59:00
+Duration                    730 days 23:59:00
+Exposure Time [%]                    22.83259
+Equity Final [$]                       0.0008
+Equity Peak [$]                    10011.3809
+Commissions [$]                   10391.61081
+Return [%]                          -99.99999
+Buy & Hold Return [%]               106.40774
+Return (Ann.) [%]                   -99.97094
+Volatility (Ann.) [%]                 0.01588
+CAGR [%]                            -99.97144
+Sharpe Ratio                      -6293.53075
+Sortino Ratio                        -1.54081
+Calmar Ratio                         -0.99971
+Alpha [%]                          -101.28833
+Beta                                  0.01211
+Max. Drawdown [%]                   -99.99999
+Avg. Drawdown [%]                   -33.34121
+Max. Drawdown Duration      730 days 23:24:00
+Avg. Drawdown Duration      243 days 15:50:00
+# Trades                                14711
+Win Rate [%]                         25.47753
+Best Trade [%]                         6.3867
+Worst Trade [%]                      -2.07416
+Avg. Trade [%]                       -0.12051
+Max. Trade Duration           2 days 17:50:00
+Avg. Trade Duration           0 days 00:16:00
+Profit Factor                         0.31492
+Expectancy [%]                       -0.12016
+SQN                                 -15.00369
+Kelly Criterion                      -0.47825
+_strategy                   OrderBlockScalper
+_equity_curve                             ...
+_trades                                 Si...
+dtype: object

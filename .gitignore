@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+# Raw market data (re-downloadable from source, too large for git)
+crypto csv data/
+
+# Cached data pickles (regenerable)
+*.pkl
+
+# Scratch log files from background task runs
+*.log

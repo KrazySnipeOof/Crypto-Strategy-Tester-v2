@@ -1,0 +1,112 @@
+# Trading Dashboard Generator: Python Project
+
+## QUICK SUMMARY
+Create a Python project that loads CSV files from `crypto csv data/`, runs backtesting.py strategies, computes daily bias calendars, and generates an interactive Plotly dashboard.
+
+## CORE REQUIREMENTS
+
+### 1. DATA LOADING
+**Input Format**:
+- Directory structure: `crypto csv data/[SYMBOL]USDT data/`
+- Files: `[SYMBOL]USDT_YYYY_minute.Last.txt` (e.g., `BTCUSDT_2024_minute.Last.txt`)
+- Delimiter: semicolon (`;`)
+- Format: `YYYYMMDD HHMMSS;Open;High;Low;Close;Volume`
+- Example line: `20240101 000000;42283.58;42298.62;42261.02;42298.61;35.92724`
+
+**Processing**:
+- Parse all year files per symbol (BTC, ETH, SOL, XRP)
+- Merge into single DataFrame per symbol
+- Convert first column to DatetimeIndex
+- Ensure chronological ordering
+- Column names: ['Open', 'High', 'Low', 'Close', 'Volume'] (exact order for backtesting.py)
+
+**Code Example**:
+```python
+import pandas as pd
+import glob
+
+def load_symbol_data(symbol):
+    files = glob.glob(f'crypto csv data/{symbol}USDT data/{symbol}USDT_*_minute.Last.txt')
+    dfs = [pd.read_csv(f, delimiter=';', header=None, 
+                       names=['Datetime', 'Open', 'High', 'Low', 'Close', 'Volume'],
+                       parse_dates=['Datetime']) for f in files]
+    df = pd.concat(dfs).sort_values('Datetime').set_index('Datetime')
+    return df[['Open', 'High', 'Low', 'Close', 'Volume']]
+```
+
+**Edge Cases**: Handle missing files, skip corrupted lines, validate column count
+
+### 2. BACKTESTING.PY INTEGRATION
+- Install: `pip install backtesting pandas pandas_ta`
+- Strategy class must inherit from `backtesting.Strategy`
+- DataFrame format: DatetimeIndex + columns ['Open', 'High', 'Low', 'Close', 'Volume']
+- Extract metrics: `results['Sharpe Ratio']`, `results['Win Rate [%]']`, `results['Max. Drawdown [%]']`, etc.
+- Error handling: Catch backtesting errors, validate data before execution
+
+### 3. DAILY BIAS CALENDAR
+**Computation**:
+- Group by weekday: `df.groupby(df.index.day_name())`
+- Calculate mean daily return: `.pct_change().mean()`
+- Result: average return per weekday (Monday through Sunday)
+
+**Visualization**:
+- Plotly heatmap or table
+- Color coding: Green (>0.5%), Yellow (-0.5% to 0.5%), Red (<-0.5%)
+- Display in left panel of dashboard
+- Interactive tooltips showing exact values
+
+### 4. INTERACTIVE DASHBOARD
+**Framework**: Plotly (plotly.graph_objects, plotly.subplots)
+
+**Layout Structure** (match sketch):
+```
+┌─────────────────────────────────────────────┐
+│  [BTC ▼]  Trading Dashboard                 │
+├─────────────┬───────────────────────────────┤
+│             │                               │
+│  Daily Bias │     Main Candlestick Chart    │
+│  Calendar   │     (1-minute resolution)     │
+│  (Heatmap)  │     + Entry/Exit markers      │
+│             │                               │
+├─────────────┴───────────────────────────────┤
+│  Performance Statistics Table                │
+│  Sharpe Ratio | Win Rate | Max Drawdown | ...│
+└─────────────────────────────────────────────┘
+```
+
+**Components**:
+- Top: Symbol selector dropdown (BTC, ETH, SOL, XRP)
+- Left: Daily bias calendar heatmap
+- Center: Candlestick chart with trade markers
+- Bottom: Performance statistics table
+
+**Output**: Save as `trading_dashboard.html`, verify it opens in browser
+
+### 5. CODE STRUCTURE
+**Files**:
+- `load_data.py`: CSV parsing and DataFrame creation
+- `strategy.py`: Backtesting strategy class definition
+- `bias_calendar.py`: Daily bias computation and visualization data
+- `dashboard.py`: Plotly dashboard generation
+- `main.py`: Orchestration (load → backtest → bias → dashboard)
+
+**Requirements**:
+- `requirements.txt` with dependencies and versions
+- Error handling (try-except blocks)
+- Docstrings for functions and classes
+
+## SUCCESS CRITERIA
+- ✅ All 4 symbols (BTC, ETH, SOL, XRP) load successfully
+- ✅ Backtesting.py executes without errors
+- ✅ Daily bias calendar computed and displayed
+- ✅ Dashboard HTML generated and opens correctly
+- ✅ Layout matches sketch (chart center, calendar left, stats bottom)
+- ✅ Performance statistics visible: Sharpe Ratio, Win Rate, Max Drawdown, Total Return, Number of Trades
+
+## TECHNICAL NOTES
+- CSV delimiter: semicolon (`;`) - NOT comma
+- Date format: `YYYYMMDD HHMMSS` (no dashes or colons in date part)
+- Symbol folders: `BTCUSDT data`, `ETHUSDT data`, `SOLUSDT data`, `XRPUSDT data`
+- File naming pattern: `[SYMBOL]USDT_YYYY_minute.Last.txt`
+- backtesting.py requires exact column order: Open, High, Low, Close, Volume
+
